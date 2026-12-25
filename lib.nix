@@ -24,25 +24,44 @@ let
   ];
 
   # A repository names each file it takes either by its name, to copy it to
-  # the same path, or as { from = <name>; to = <path>; }, to copy it
-  # elsewhere: a repository with recipes of its own takes the justfile as
-  # { from = "justfile"; to = "base.just"; }.
+  # the same path, or as an attribute set `{ from = <name>; ... }`:
+  #
+  # - `to` (defaults to `from`) copies the file elsewhere: a repository with
+  #   recipes of its own takes the justfile as
+  #   `{ from = "justfile"; to = "base.just"; }`.
+  # - `nightly` (defaults to `false`, valid for `rustfmt.toml` only) ships
+  #   `rustfmt.nightly.toml` instead of `rustfmt.stable.toml`.
   normalize =
     entry:
     let
-      file =
-        if builtins.isString entry then
-          {
-            from = entry;
-            to = entry;
-          }
+      raw = if builtins.isString entry then { from = entry; } else entry;
+      allowedKeys = [
+        "from"
+        "to"
+        "nightly"
+      ];
+      unknownKeys = builtins.filter (k: !(builtins.elem k allowedKeys)) (builtins.attrNames raw);
+      from = raw.from or (throw "tools: file entry is missing required attribute `from`");
+      to = raw.to or from;
+      nightly = raw.nightly or false;
+      source =
+        if from == "rustfmt.toml" then
+          if nightly then "rustfmt.nightly.toml" else "rustfmt.stable.toml"
         else
-          entry;
+          from;
     in
-    if builtins.elem file.from files then
-      file
+    if unknownKeys != [ ] then
+      throw "tools: unknown attribute(s) in file entry: ${builtins.concatStringsSep ", " unknownKeys}"
+    else if !(builtins.elem from files) then
+      throw "tools: no shared file named ${from}; the shared files are: ${builtins.concatStringsSep " " files}"
+    else if raw ? nightly && from != "rustfmt.toml" then
+      throw "tools: `nightly` is only supported for rustfmt.toml, not ${from}"
+    else if !(builtins.isBool nightly) then
+      throw "tools: `nightly` must be a boolean"
     else
-      throw "tools: no shared file named ${file.from}; the shared files are: ${builtins.concatStringsSep " " files}";
+      {
+        inherit from to source;
+      };
 
   # A list of entries, each turned into a line of shell, joined.
   forEach = entries: f: builtins.concatStringsSep "\n" (map (e: f (normalize e)) entries);
@@ -117,8 +136,8 @@ in
         f:
         if builtins.pathExists "${src}/${f.to}" then
           ''
-            if ! diff -u '${root}/${f.from}' '${src}/${f.to}'; then
-              echo '${f.to} differs from ${f.from} in the tools repository.'
+            if ! diff -u '${root}/${f.source}' '${src}/${f.to}'; then
+              echo '${f.to} differs from ${f.source} in the tools repository.'
               status=1
             fi
           ''
@@ -189,8 +208,8 @@ in
         text = ''
           top=$(git rev-parse --show-toplevel)
           ${forEach files (f: ''
-            install -D -m 644 '${root}/${f.from}' "$top/${f.to}"
-            echo 'copied ${f.from} to ${f.to}'
+            install -D -m 644 '${root}/${f.source}' "$top/${f.to}"
+            echo 'copied ${f.source} to ${f.to}'
           '')}
           ${
             if rev == null then

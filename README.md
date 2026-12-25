@@ -25,6 +25,8 @@ Configuration files and justfile recipes shared by my repositories, so a change 
        let
          # The files this repository takes. A repository with recipes of its
          # own takes the justfile as { from = "justfile"; to = "base.just"; }.
+         # A repository that formats with nightly rustfmt takes
+         # { from = "rustfmt.toml"; nightly = true; }.
          toolsFiles = [
            ".editorconfig"
            ".gitignore"
@@ -73,6 +75,7 @@ Configuration files and justfile recipes shared by my repositories, so a change 
 
 2. Run `nix run .#sync-tools`, then `git add` the copies. `nix flake check` sees only files git tracks.
 3. A repository with recipes of its own keeps them in its `justfile`, which opens with `import 'base.just'`. A recipe or variable of the same name as one in `base.just` replaces it.
+4. For Rust repositories, `"rustfmt.toml"` ships `rustfmt.stable.toml` by default. To enable the nightly-only options (`rustfmt.nightly.toml`), list `{ from = "rustfmt.toml"; nightly = true; }` in `toolsFiles` and use `(pkgs.rustfmt.override { asNightly = true; })` in `devShells.<system>.default`.
 
 ## The JSON files
 
