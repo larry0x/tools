@@ -131,15 +131,16 @@ bump-tools: && sync-tools
 # reusable workflows. The tools repository itself has no such app, so there
 # the recipe does nothing. A flake without an `apps` output counts as having
 # no such app; any other error in evaluating the flake stops the recipe, and
-# shows. getFlake reads the working tree, as `nix run .#…` does, which takes
-# --impure.
+# shows. getFlake reads the working tree via `git+file://`, as `nix run .#…`
+# does, which takes --impure and copies only Git-tracked files (a bare path
+# would copy untracked build trees such as target/ into the Nix store).
 #
 # Copy in the shared files, and pin the workflow calls, at the version flake.lock pins
 [group('tools')]
 [script]
 sync-tools:
   {{ step }}
-  has_sync=$(step 'look for the sync-tools app' nix eval --impure --expr 'let flake = builtins.getFlake (toString ./.); in builtins.any (system: system ? "sync-tools") (builtins.attrValues (flake.apps or { }))')
+  has_sync=$(step 'look for the sync-tools app' nix eval --impure --expr 'let flake = builtins.getFlake ("git+file://" + toString ./.); in builtins.any (system: system ? "sync-tools") (builtins.attrValues (flake.apps or { }))')
   [ "$has_sync" = true ] || exit 0
   step 'nix run .#sync-tools' nix run .#sync-tools
 
