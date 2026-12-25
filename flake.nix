@@ -26,6 +26,30 @@
         rev = self.rev or null;
       };
 
+      # Every option in rustfmt.stable.toml must appear in rustfmt.nightly.toml
+      # with the identical value, so the two files cannot drift out of
+      # agreement.
+      checks = forEachSystem (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          stable = fromTOML (builtins.readFile ./rustfmt.stable.toml);
+          nightly = fromTOML (builtins.readFile ./rustfmt.nightly.toml);
+          mismatches = builtins.filter (k: !(nightly ? ${k}) || nightly.${k} != stable.${k}) (
+            builtins.attrNames stable
+          );
+        in
+        {
+          rustfmt-options =
+            if mismatches == [ ] then
+              pkgs.runCommandLocal "rustfmt-options" { } ''
+                touch "$out"
+              ''
+            else
+              throw "rustfmt.nightly.toml disagrees with rustfmt.stable.toml on: ${builtins.concatStringsSep ", " mismatches}";
+        }
+      );
+
       # This repository uses its own files: the justfile at its root is the
       # base justfile, so `just ci` here runs the shared recipes against the
       # shared configuration files.
