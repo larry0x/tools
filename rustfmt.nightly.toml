@@ -1,7 +1,7 @@
 condense_wildcard_suffixes     = true
 format_macro_bodies            = false
 format_macro_matchers          = false
-group_imports                  = "Preserve"
+group_imports                  = "One"
 imports_granularity            = "One"
 match_block_trailing_comma     = true
 normalize_comments             = true
