@@ -77,9 +77,9 @@ list:
 
 # The pre-commit hook runs `just ci` before every commit, and aborts the
 # commit when it fails. It is every check CI runs. It installs the JavaScript
-# dependencies first, as CI does, because svelte-check and vitest read
-# node_modules: so a clean checkout passes, and a stale node_modules cannot
-# hide a package-lock.json change.
+# dependencies first, as CI does, because the package's own scripts, such as
+# svelte-check, read node_modules: so a clean checkout passes, and a stale
+# node_modules cannot hide a package-lock.json change.
 #
 # Run every check: formatting, linters, and tests
 [group('all')]
