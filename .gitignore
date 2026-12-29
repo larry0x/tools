@@ -49,3 +49,6 @@ __pycache__/
 
 # Logs of recipe runs
 /.logs/
+
+# Figma
+*.fig
