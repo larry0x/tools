@@ -9,6 +9,7 @@ let
   # calls them, from workflows of its own that hold its triggers.
   files = [
     ".editorconfig"
+    ".envrc"
     ".gitignore"
     ".latexindent.yaml"
     ".latexmkrc"
